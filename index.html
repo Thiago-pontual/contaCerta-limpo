@@ -162,18 +162,11 @@
   </main>
   <dialog id="dialog" class="dialog"><form id="clientForm" class="form"><h2 id="formTitle">Novo cliente</h2><input type="hidden" id="clientId"><div class="field"><label for="name">Nome da empresa *</label><input id="name" required maxlength="100" autocomplete="organization"></div><div class="field"><label for="email">E-mail</label><input id="email" type="email" maxlength="120" autocomplete="email"></div><div class="field"><label for="phone">Telefone</label><input id="phone" type="tel" maxlength="30" autocomplete="tel"></div><div class="field"><label for="fee">Honorários padrão (R$) *</label><input id="fee" type="number" required min="0" step="0.01"></div><div class="field"><label for="billingStart">Mes de inicio da cobranca</label><input id="billingStart" type="month" required></div><div class="field"><label for="dueDay">Dia de vencimento</label><input id="dueDay" type="number" min="1" max="31" value="10"></div><div class="form-actions"><button id="cancel" class="button secondary" type="button">Cancelar</button><button id="saveClient" class="button primary" type="submit">Salvar cadastro</button></div></form></dialog>
   <script>
-    const STORE='contacerta-clientes-v1', PAYMENTS='contacerta-pagamentos-v1', MONTH_FEES='contacerta-honorarios-v1', CLIENT_IMPORT='contacerta-planilha-clientes-v1', DATA_PURGE='contacerta-dados-reais-removidos-v1';
+    const STORE='contacerta-clientes-v2', PAYMENTS='contacerta-pagamentos-v2', MONTH_FEES='contacerta-honorarios-v2', CLIENT_IMPORT='contacerta-planilha-clientes-v2';
     const $=id=>document.getElementById(id);
     const monthInput=$('month'), today=new Date();
     monthInput.value=`${today.getFullYear()}-${String(today.getMonth()+1).padStart(2,'0')}`;
     const read=(key,fallback)=>{try{return JSON.parse(localStorage.getItem(key))||fallback}catch{return fallback}};
-    if(localStorage.getItem(DATA_PURGE)!=='done'){
-      localStorage.removeItem(STORE);
-      localStorage.removeItem(PAYMENTS);
-      localStorage.removeItem(MONTH_FEES);
-      localStorage.removeItem(CLIENT_IMPORT);
-      localStorage.setItem(DATA_PURGE,'done');
-    }
     let clients=read(STORE,[]), payments=read(PAYMENTS,{}), monthlyFees=read(MONTH_FEES,{});
     const normalizeName=value=>String(value||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim().toLocaleLowerCase('pt-BR');
     let migratedStartMonths=false; clients.forEach(client=>{if(!client.billingStart){client.billingStart=monthInput.value;migratedStartMonths=true}});
