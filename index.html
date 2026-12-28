@@ -60,6 +60,14 @@
       filter: brightness(1.02);
     }
 
+    #add {
+      background: #8b5e3c;
+    }
+
+    #add:hover {
+      background: #70482f;
+    }
+
     .secondary:hover {
       background: #edf5f1;
       color: #153f3a;
@@ -156,11 +164,11 @@
     <section class="panel">
       <div class="panel-head"><h2>Carteira de clientes</h2><div class="buttons"><button id="exportBackup" class="button secondary" type="button">Salvar backup completo</button><button id="importBackup" class="button secondary" type="button">Restaurar backup</button><input id="backupFile" type="file" accept="application/json,.json" hidden><button id="export" class="button secondary" type="button">Exportar CSV</button><button id="add" class="button primary" type="button">+ Novo cliente</button></div></div>
       <div class="toolbar"><input id="search" type="search" placeholder="Digite o nome da empresa para buscar" aria-label="Buscar pelo nome da empresa"><button id="clearSearch" class="button secondary" type="button">Limpar busca</button><span id="resultCount" class="muted" aria-live="polite"></span></div>
-      <p class="note">Para alterar nome, contato ou vencimento, use <strong>Editar dados</strong>. Para mudar o honorário de um mês específico, selecione a competência e edite o valor na tabela.</p><div class="table-wrap"><table><thead><tr><th>Empresa</th><th>Contato</th><th>Honorarios no mes</th><th>Em aberto acumulado</th><th>Vencimento</th><th>Situacao</th><th>Acoes</th></tr></thead><tbody id="rows"></tbody></table><div id="empty" class="empty">Nenhum cliente cadastrado. Use “Novo cliente” para começar.</div></div>
+      <p class="note">Para alterar nome, contato ou vencimento, use <strong>Editar dados</strong>. Para mudar o honorário de um mês específico, selecione a competência e edite o valor na tabela.</p><div class="table-wrap"><table><thead><tr><th>Empresa</th><th>Contato</th><th>Honorários no mês</th><th>Em aberto acumulado</th><th>Vencimento</th><th>Situação</th><th>Ações</th></tr></thead><tbody id="rows"></tbody></table><div id="empty" class="empty">Nenhum cliente cadastrado. Use “Novo cliente” para começar.</div></div>
       <p class="note">Os dados ficam salvos neste navegador e neste computador. Faça exportações de backup e evite cadastrar informações sigilosas nesta versão inicial.</p>
     </section>
   </main>
-  <dialog id="dialog" class="dialog"><form id="clientForm" class="form"><h2 id="formTitle">Novo cliente</h2><input type="hidden" id="clientId"><div class="field"><label for="name">Nome da empresa *</label><input id="name" required maxlength="100" autocomplete="organization"></div><div class="field"><label for="email">E-mail</label><input id="email" type="email" maxlength="120" autocomplete="email"></div><div class="field"><label for="phone">Telefone</label><input id="phone" type="tel" maxlength="30" autocomplete="tel"></div><div class="field"><label for="fee">Honorários padrão (R$) *</label><input id="fee" type="number" required min="0" step="0.01"></div><div class="field"><label for="billingStart">Mes de inicio da cobranca</label><input id="billingStart" type="month" required></div><div class="field"><label for="dueDay">Dia de vencimento</label><input id="dueDay" type="number" min="1" max="31" value="10"></div><div class="form-actions"><button id="cancel" class="button secondary" type="button">Cancelar</button><button id="saveClient" class="button primary" type="submit">Salvar cadastro</button></div></form></dialog>
+  <dialog id="dialog" class="dialog"><form id="clientForm" class="form"><h2 id="formTitle">Novo cliente</h2><input type="hidden" id="clientId"><div class="field"><label for="name">Nome da empresa *</label><input id="name" required maxlength="100" autocomplete="organization"></div><div class="field"><label for="email">E-mail</label><input id="email" type="email" maxlength="120" autocomplete="email"></div><div class="field"><label for="phone">Telefone</label><input id="phone" type="tel" maxlength="30" autocomplete="tel"></div><div class="field"><label for="fee">Honorários padrão (R$) *</label><input id="fee" type="number" required min="0" step="0.01"></div><div class="field"><label for="billingStart">Mês de início da cobrança</label><input id="billingStart" type="month" required></div><div class="field"><label for="dueDay">Dia de vencimento</label><input id="dueDay" type="number" min="1" max="31" value="10"></div><div class="form-actions"><button id="cancel" class="button secondary" type="button">Cancelar</button><button id="saveClient" class="button primary" type="submit">Salvar cadastro</button></div></form></dialog>
   <script>
     const STORE='contacerta-clientes-v2', PAYMENTS='contacerta-pagamentos-v2', MONTH_FEES='contacerta-honorarios-v2', CLIENT_IMPORT='contacerta-planilha-clientes-v2';
     const $=id=>document.getElementById(id);
@@ -201,7 +209,7 @@
         const late=!isPaid&&today.getFullYear()===due.getFullYear()&&today.getMonth()===due.getMonth()&&today.getDate()>due.getDate();
         const status=isPaid?'<span class="status paid">Pago</span>':late?'<span class="status overdue">Atrasado</span>':'<span class="status pending">Pendente</span>';
         const debt=debtFor(c,month);
-        return `<tr><td><span class="person">${escapeHtml(c.name)}</span></td><td><span>${escapeHtml(c.email||'—')}</span><br><span class="muted">${escapeHtml(c.phone||'')}</span></td><td><input aria-label="Honorários de ${escapeHtml(c.name)} em ${month}" title="Altere o valor de honorários nesta competência" data-action="fee" data-id="${c.id}" type="number" min="0" step="0.01" value="${feeFor(month,c).toFixed(2)}" style="width:125px;border:1px solid #dce3dd;border-radius:8px;padding:8px;font:inherit"></td><td><strong>${money(debt.total)}</strong><br><span class="muted">${debt.months.length} mes(es)</span></td><td>Dia ${c.dueDay||10}</td><td>${status}</td><td><div class="row-actions"><button class="small-button" data-action="toggle" data-id="${c.id}">${isPaid?'Desfazer':'Marcar pago'}</button><button class="small-button" data-action="edit" data-id="${c.id}">Editar dados</button><button class="small-button danger" data-action="delete" data-id="${c.id}">Excluir</button></div></td></tr>`;
+        return `<tr><td><span class="person">${escapeHtml(c.name)}</span></td><td><span>${escapeHtml(c.email||'—')}</span><br><span class="muted">${escapeHtml(c.phone||'')}</span></td><td><input aria-label="Honorários de ${escapeHtml(c.name)} em ${month}" title="Altere o valor dos honorários nesta competência" data-action="fee" data-id="${c.id}" type="number" min="0" step="0.01" value="${feeFor(month,c).toFixed(2)}" style="width:125px;border:1px solid #dce3dd;border-radius:8px;padding:8px;font:inherit"></td><td><strong>${money(debt.total)}</strong><br><span class="muted">${debt.months.length} ${debt.months.length===1?'mês':'meses'}</span></td><td>Dia ${c.dueDay||10}</td><td>${status}</td><td><div class="row-actions"><button class="small-button" data-action="toggle" data-id="${c.id}">${isPaid?'Desfazer':'Marcar pago'}</button><button class="small-button" data-action="edit" data-id="${c.id}">Editar dados</button><button class="small-button danger" data-action="delete" data-id="${c.id}">Excluir</button></div></td></tr>`;
       }).join('');
       $('empty').hidden=filtered.length>0;
     }
@@ -221,7 +229,7 @@
       const button=event.target.closest('button[data-action]');if(!button)return;
       const client=clients.find(c=>c.id===button.dataset.id);if(!client)return;
       if(button.dataset.action==='edit')openForm(client);
-      if(button.dataset.action==='delete'&&confirm(`Excluir ${client.name}? O histórico de pagamentos também será removido.`)){clients=clients.filter(c=>c.id!==client.id);Object.values(payments).forEach(month=>delete month[client.id]);save();render()}
+      if(button.dataset.action==='delete'&&confirm(`Excluir ${client.name}? O histórico de pagamentos e os honorários mensais também serão removidos.`)){clients=clients.filter(c=>c.id!==client.id);Object.values(payments).forEach(month=>delete month[client.id]);Object.values(monthlyFees).forEach(month=>delete month[client.id]);save();render()}
       if(button.dataset.action==='toggle'){payments[monthInput.value]??={};if(payments[monthInput.value][client.id]?.paid)delete payments[monthInput.value][client.id];else payments[monthInput.value][client.id]={paid:true,paidAt:new Date().toISOString()};save();render()}
     });
     $('rows').addEventListener('change',event=>{
@@ -231,7 +239,7 @@
     });
     $('search').addEventListener('input',render);$('clearSearch').addEventListener('click',()=>{$('search').value='';render();$('search').focus()});document.addEventListener('keydown',event=>{if((event.ctrlKey||event.metaKey)&&event.key.toLowerCase()==='k'){event.preventDefault();$('search').focus()}});monthInput.addEventListener('change',render);
     $('export').addEventListener('click',()=>{
-      const month=monthInput.value;const lines=[['Empresa','Email','Telefone','Honorários do mês','Meses em aberto','Total em aberto','Vencimento','Competência','Situação no mês'],...clients.map(c=>{const debt=debtFor(c,month);return [c.name,c.email,c.phone,feeFor(month,c).toFixed(2),debt.months.length,debt.total.toFixed(2),c.dueDay||10,month,payments[month]?.[c.id]?.paid?'Pago':'Pendente']})];
+      const month=monthInput.value;const lines=[['Empresa','E-mail','Telefone','Honorários do mês','Meses em aberto','Total em aberto','Vencimento','Competência','Situação no mês'],...clients.map(c=>{const debt=debtFor(c,month);return [c.name,c.email,c.phone,feeFor(month,c).toFixed(2),debt.months.length,debt.total.toFixed(2),c.dueDay||10,month,payments[month]?.[c.id]?.paid?'Pago':'Pendente']})];
       const csv='\uFEFF'+lines.map(line=>line.map(value=>`"${String(value).replaceAll('"','""')}"`).join(';')).join('\r\n');
       const link=document.createElement('a');link.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));link.download=`clientes-${month}.csv`;link.click();URL.revokeObjectURL(link.href);
     });
