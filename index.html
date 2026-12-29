@@ -26,6 +26,27 @@
       box-shadow: 0 10px 26px rgba(7, 23, 21, .42);
     }
 
+    .toolbar {
+      align-items: center;
+      flex-wrap: wrap;
+    }
+
+    .toolbar #search {
+      flex: 1 1 320px;
+      min-width: 0;
+    }
+
+    @media (max-width: 700px) {
+      .toolbar {
+        align-items: stretch;
+        flex-direction: column;
+      }
+
+      .toolbar #clearSearch {
+        align-self: flex-start;
+      }
+    }
+
     .button,
     .small-button,
     .month-control input,
@@ -163,8 +184,8 @@
     </section>
     <section class="panel">
       <div class="panel-head"><h2>Carteira de clientes</h2><div class="buttons"><button id="exportBackup" class="button secondary" type="button">Salvar backup completo</button><button id="importBackup" class="button secondary" type="button">Restaurar backup</button><input id="backupFile" type="file" accept="application/json,.json" hidden><button id="export" class="button secondary" type="button">Exportar CSV</button><button id="add" class="button primary" type="button">+ Novo cliente</button></div></div>
-      <div class="toolbar"><input id="search" type="search" placeholder="Digite o nome da empresa para buscar" aria-label="Buscar pelo nome da empresa"><button id="clearSearch" class="button secondary" type="button">Limpar busca</button><span id="resultCount" class="muted" aria-live="polite"></span></div>
-      <p class="note">Para alterar nome, contato ou vencimento, use <strong>Editar dados</strong>. Para mudar o honorário de um mês específico, selecione a competência e edite o valor na tabela.</p><div class="table-wrap"><table><thead><tr><th>Empresa</th><th>Contato</th><th>Honorários no mês</th><th>Em aberto acumulado</th><th>Vencimento</th><th>Situação</th><th>Ações</th></tr></thead><tbody id="rows"></tbody></table><div id="empty" class="empty">Nenhum cliente cadastrado. Use “Novo cliente” para começar.</div></div>
+      <div class="toolbar"><input id="search" type="search" placeholder="Buscar cliente pelo nome" aria-label="Buscar cliente pelo nome"><button id="clearSearch" class="button secondary" type="button">Limpar busca</button><span id="resultCount" class="muted" aria-live="polite"></span></div>
+      <p class="note">Para alterar nome, contato ou vencimento, use <strong>Editar dados</strong>. Para mudar o honorário de um mês específico, selecione a competência e edite o valor na tabela.</p><div class="table-wrap"><table><thead><tr><th>Empresa</th><th>Contato</th><th>Honorários no mês</th><th>Em aberto acumulado</th><th>Vencimento</th><th>Situação</th><th>Ações</th></tr></thead><tbody id="rows"></tbody></table><div id="empty" class="empty" role="status">Nenhum cliente cadastrado. Use “Novo cliente” para começar.</div></div>
       <p class="note">Os dados ficam salvos neste navegador e neste computador. Faça exportações de backup e evite cadastrar informações sigilosas nesta versão inicial.</p>
     </section>
   </main>
@@ -196,13 +217,13 @@
       const active=clients;
       const paid=active.filter(c=>payments[month]?.[c.id]?.paid);
       const pending=active.map(c=>debtFor(c,month)).flatMap(debt=>debt.months);
-      const filtered=active.filter(c=>normalizeName(`${c.name} ${c.email} ${c.phone}`).includes(query));
+      const filtered=active.filter(c=>normalizeName(c.name).includes(query));
       $('clientCount').textContent=filtered.length;
       $('received').textContent=money(paid.reduce((sum,c)=>sum+feeFor(month,c),0));
       $('outstanding').textContent=money(active.reduce((sum,c)=>sum+debtFor(c,month).total,0));
       $('paidCount').textContent=`${paid.length} ${paid.length===1?'pagamento':'pagamentos'}`;
       $('pendingCount').textContent=`${pending.length} ${pending.length===1?'mensalidade pendente':'mensalidades pendentes'} até ${month}`;
-      $('resultCount').textContent=`${filtered.length} cliente(s)`;
+      $('resultCount').textContent=`${filtered.length} ${filtered.length===1?'cliente encontrado':'clientes encontrados'}`;
       $('rows').innerHTML=filtered.map(c=>{
         const isPaid=Boolean(payments[month]?.[c.id]?.paid);
         const due=new Date(`${month}-01T12:00:00`); due.setDate(Math.min(Number(c.dueDay||10),new Date(due.getFullYear(),due.getMonth()+1,0).getDate()));
@@ -211,6 +232,9 @@
         const debt=debtFor(c,month);
         return `<tr><td><span class="person">${escapeHtml(c.name)}</span></td><td><span>${escapeHtml(c.email||'—')}</span><br><span class="muted">${escapeHtml(c.phone||'')}</span></td><td><input aria-label="Honorários de ${escapeHtml(c.name)} em ${month}" title="Altere o valor dos honorários nesta competência" data-action="fee" data-id="${c.id}" type="number" min="0" step="0.01" value="${feeFor(month,c).toFixed(2)}" style="width:125px;border:1px solid #dce3dd;border-radius:8px;padding:8px;font:inherit"></td><td><strong>${money(debt.total)}</strong><br><span class="muted">${debt.months.length} ${debt.months.length===1?'mês':'meses'}</span></td><td>Dia ${c.dueDay||10}</td><td>${status}</td><td><div class="row-actions"><button class="small-button" data-action="toggle" data-id="${c.id}">${isPaid?'Desfazer':'Marcar pago'}</button><button class="small-button" data-action="edit" data-id="${c.id}">Editar dados</button><button class="small-button danger" data-action="delete" data-id="${c.id}">Excluir</button></div></td></tr>`;
       }).join('');
+      $('empty').textContent=query
+        ? `Nenhum cliente encontrado para “${$('search').value.trim()}”.`
+        : 'Nenhum cliente cadastrado. Use “Novo cliente” para começar.';
       $('empty').hidden=filtered.length>0;
     }
     function escapeHtml(value){return String(value).replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]))}
